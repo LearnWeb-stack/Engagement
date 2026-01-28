@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Masterclass Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #1e1e1e; /* VS Code Dark */
+            --panel: #252526;
+            --accent: #007acc; /* VS Code Blue */
+            --text: #d4d4d4;
+            --keyword: #c586c0; /* Purple */
+            --string: #ce9178; /* Orange */
+            --func: #dcdcaa; /* Yellow */
+            --success: #4ec9b0;
+            --error: #f44747;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* Navbar */
+        nav { background: #333333; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; }
+        .logo { font-family: 'Fira Code', monospace; font-weight: bold; color: var(--accent); font-size: 1.2rem; }
+        .user-pill { background: var(--panel); padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; border: 1px solid #444; }
+
+        /* Login Screen */
+        #login-screen { position: absolute; top:0; left:0; width:100%; height:100%; background: var(--bg); z-index: 100; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        .login-box { background: var(--panel); padding: 40px; border-radius: 10px; text-align: center; border: 1px solid #444; width: 300px; }
+        input { background: #3c3c3c; border: 1px solid #555; color: white; padding: 10px; width: 100%; margin-bottom: 20px; box-sizing: border-box; border-radius: 5px; font-family: 'Fira Code', monospace; }
+        button { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; }
+        button:hover { filter: brightness(1.1); }
+
+        /* Dashboard (Module Grid) */
+        #dashboard { padding: 40px; display: none; overflow-y: auto; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: var(--panel); padding: 20px; border-radius: 8px; border: 1px solid #444; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden; }
+        .card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .card h3 { margin: 0 0 10px 0; color: var(--func); font-family: 'Fira Code', monospace; }
+        .card p { font-size: 0.9rem; color: #888; }
+        .badge { position: absolute; top: 10px; right: 10px; font-size: 1.2rem; opacity: 0.2; }
+        .card.completed .badge { opacity: 1; }
+
+        /* Game Containers */
+        .game-view { display: none; flex: 1; padding: 20px; flex-direction: column; align-items: center; }
+        .game-header { width: 100%; max-width: 800px; display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .game-area { background: var(--panel); width: 100%; max-width: 800px; height: 500px; border-radius: 10px; border: 1px solid #444; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        
+        /* --- Activity 1: Syntax Sorter (Drag & Drop) --- */
+        .buckets { display: flex; gap: 20px; width: 100%; height: 200px; margin-top: 20px; }
+        .bucket { flex: 1; border: 2px dashed #555; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 10px; background: rgba(0,0,0,0.2); transition: 0.3s; }
+        .bucket h4 { margin: 0 0 10px 0; color: var(--keyword); }
+        .bucket.dragover { border-color: var(--accent); background: rgba(0, 122, 204, 0.1); }
+        .draggable-item { background: #3c3c3c; padding: 10px 15px; border-radius: 5px; cursor: grab; margin-bottom: 10px; font-family: 'Fira Code'; border: 1px solid var(--accent); }
+        
+        /* --- Activity 2: Code Commander (Terminal) --- */
+        .terminal { background: #000; width: 90%; height: 80%; border-radius: 5px; padding: 15px; font-family: 'Fira Code', monospace; overflow-y: auto; text-align: left; }
+        .term-line { margin-bottom: 5px; }
+        .term-input-line { display: flex; }
+        .prompt { color: var(--success); margin-right: 10px; }
+        .term-input { background: transparent; border: none; color: white; flex: 1; outline: none; font-family: 'Fira Code'; }
+
+        /* --- Activity 3: Logic Fixer (Parsons) --- */
+        .code-lines { display: flex; flex-direction: column; gap: 10px; width: 80%; }
+        .parsons-line { background: #2d2d2d; padding: 10px; border-radius: 4px; border-left: 3px solid var(--func); cursor: grab; font-family: 'Fira Code'; display: flex; justify-content: space-between; }
+        
+        /* --- Activity 4: Method Matcher --- */
+        .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; height: 100%; }
+        .match-col { display: flex; flex-direction: column; gap: 15px; }
+        .match-card { background: #333; padding: 20px; text-align: center; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.2s; display: flex; align-items: center; justify-content: center; height: 60px;}
+        .match-card.selected { border-color: var(--accent); background: #3c3c3c; }
+        .match-card.matched { border-color: var(--success); opacity: 0.5; pointer-events: none; }
+
+        /* --- Activity 5: Flashcards --- */
+        .flashcard-container { perspective: 1000px; width: 400px; height: 250px; cursor: pointer; }
+        .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .front, .back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; padding: 20px; box-sizing: border-box; text-align: center; }
+        .front { background: var(--panel); border: 2px solid var(--accent); }
+        .back { background: var(--accent); color: white; transform: rotateY(180deg); }
+        .fc-controls { margin-top: 20px; display: flex; gap: 20px; }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .btn-secondary { background: #444; }
+        .feedback-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 50; }
+        .feedback-overlay h2 { font-size: 3rem; margin-bottom: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="logo" style="margin-bottom: 20px; font-size: 2rem;">JS_Masterclass_Portal</div>
+        <div class="login-box">
+            <h3 style="margin-top:0">Student Login</h3>
+            <p style="font-size:0.8rem; color:#888;">Enter your school email to track progress.</p>
+            <input type="email" id="email-input" placeholder="student@school.edu">
+            <button onclick="app.login()">Start Coding</button>
+        </div>
+    </div>
+
+    <nav id="navbar" class="hidden">
+        <div class="logo">&lt;JS_Academy /&gt;</div>
+        <div>
+            <span class="user-pill" id="user-display">Guest</span>
+            <button onclick="app.showDashboard()" style="padding: 5px 10px; font-size: 0.8rem; margin-left: 10px;">Dashboard</button>
+        </div>
+    </nav>
+
+    <div id="dashboard">
+        <h2 style="font-family: 'Fira Code'">Select Module</h2>
+        <div class="grid" id="module-grid">
+            </div>
+    </div>
+
+    <div id="game-view" class="game-view">
+        <div class="game-header">
+            <h3 id="game-title">Activity Title</h3>
+            <div style="font-family:'Fira Code'">Time: <span id="timer">0</span>s</div>
+        </div>
+
+        <div class="game-area" id="game-container">
+            </div>
+        
+        <div class="feedback-overlay" id="feedback">
+            <h2 id="feedback-title">Success!</h2>
+            <p id="feedback-msg">Data sent to teacher.</p>
+            <button onclick="app.showDashboard()">Back to Dashboard</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDMJW3kHoHSSS4HL_0nOovvdOGHsRFzC_MMFnDy1Q4GppoatBMcT8McNr3iPOFa00PPg/exec"; 
+        
+        // --- APP STATE ---
+        const app = {
+            user: null,
+            timerInterval: null,
+            timeSpent: 0,
+            currentModule: null,
+
+            login: () => {
+                const email = document.getElementById('email-input').value;
+                if(!email) return alert("Please enter email");
+                app.user = email;
+                document.getElementById('user-display').innerText = email;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('navbar').classList.remove('hidden');
+                app.showDashboard();
+            },
+
+            showDashboard: () => {
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('game-view').style.display = 'none';
+                clearInterval(app.timerInterval);
+                renderModules();
+            },
+
+            startGame: (moduleId) => {
+                app.currentModule = modules.find(m => m.id === moduleId);
+                document.getElementById('dashboard').style.display = 'none';
+                document.getElementById('game-view').style.display = 'flex';
+                document.getElementById('game-title').innerText = app.currentModule.title;
+                document.getElementById('feedback').style.display = 'none';
+                
+                // Reset Timer
+                app.timeSpent = 0;
+                document.getElementById('timer').innerText = "0";
+                app.timerInterval = setInterval(() => {
+                    app.timeSpent++;
+                    document.getElementById('timer').innerText = app.timeSpent;
+                }, 1000);
+
+                // Initialize Specific Game Engine
+                const container = document.getElementById('game-container');
+                container.innerHTML = ""; // Clear previous
+                gameEngines[app.currentModule.type](container, app.currentModule.data);
+            },
+
+            submitScore: (score) => {
+                clearInterval(app.timerInterval);
+                const feedback = document.getElementById('feedback');
+                feedback.style.display = 'flex';
+                
+                // Send to Google Sheet
+                fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Important for GAS
+                    body: JSON.stringify({
+                        email: app.user,
+                        activity: app.currentModule.title,
+                        score: score,
+                        timeSpent: app.timeSpent
+                    })
+                }).then(() => console.log("Data Sent"));
+            }
+        };
+
+        // --- CONTENT MODULES (The Curriculum) ---
+        const modules = [
+            {
+                id: 1, title: "Data Types: Sort It", type: "sorter",
+                desc: "Primitive vs Reference Types",
+                data: {
+                    buckets: ["Primitive", "Reference"],
+                    items: [
+                        { text: "String", bucket: "Primitive" },
+                        { text: "Array", bucket: "Reference" },
+                        { text: "Number", bucket: "Primitive" },
+                        { text: "Object", bucket: "Reference" },
+                        { text: "Boolean", bucket: "Primitive" }
+                    ]
+                }
+            },
+            {
+                id: 2, title: "Console Commander", type: "terminal",
+                desc: "Practice alert, prompt, console",
+                data: {
+                    challenges: [
+                        { prompt: "Print 'Hello World' to the console.", answer: "console.log('Hello World')", type: "code" },
+                        { prompt: "Create an alert that says 'Warning'", answer: "alert('Warning')", type: "code" }
+                    ]
+                }
+            },
+            {
+                id: 3, title: "Logic Fixer: Loops", type: "parsons",
+                desc: "Reorder code to make a loop",
+                data: {
+                    lines: [
+                        { id: 1, text: "for (let i = 0; i < 5; i++) {" },
+                        { id: 2, text: "  console.log(i);" },
+                        { id: 3, text: "}" }
+                    ],
+                    correctOrder: [1, 2, 3]
+                }
+            },
+            {
+                id: 4, title: "Method Matcher", type: "matcher",
+                desc: "Match String & Array methods",
+                data: {
+                    pairs: [
+                        { term: ".push()", def: "Add to end of array" },
+                        { term: ".pop()", def: "Remove from end of array" },
+                        { term: ".toUpperCase()", def: "Convert string to caps" },
+                        { term: "typeof", def: "Check data type" }
+                    ]
+                }
+            },
+            {
+                id: 5, title: "Scope & History Flashcards", type: "flashcards",
+                desc: "Review key concepts",
+                data: {
+                    cards: [
+                        { front: "Who created JavaScript?", back: "Brendan Eich" },
+                        { front: "What is 'let' scope?", back: "Block Scoped" },
+                        { front: "What is 'var' scope?", back: "Function Scoped" }
+                    ]
+                }
+            }
+        ];
+
+        function renderModules() {
+            const grid = document.getElementById('module-grid');
+            grid.innerHTML = "";
+            modules.forEach(m => {
+                const card = document.createElement('div');
+                card.className = "card";
+                card.innerHTML = `<h3>${m.title}</h3><p>${m.desc}</p><span class="badge">🏆</span>`;
+                card.onclick = () => app.startGame(m.id);
+                grid.appendChild(card);
+            });
+        }
+
+        // --- GAME ENGINES (The Logic) ---
+        const gameEngines = {
+            
+            // 1. SORTER (Drag and Drop)
+            sorter: (container, data) => {
+                // Setup UI
+                const pool = document.createElement('div');
+                pool.style.display = 'flex'; pool.style.gap = '10px'; pool.style.flexWrap = 'wrap';
+                
+                data.items.forEach((item, i) => {
+                    const el = document.createElement('div');
+                    el.className = 'draggable-item';
+                    el.draggable = true;
+                    el.innerText = item.text;
+                    el.id = `drag-${i}`;
+                    el.ondragstart = (e) => e.dataTransfer.setData("text", JSON.stringify(item));
+                    pool.appendChild(el);
+                });
+
+                const bucketsContainer = document.createElement('div');
+                bucketsContainer.className = 'buckets';
+                
+                let score = 0;
+                let itemsLeft = data.items.length;
+
+                data.buckets.forEach(bName => {
+                    const b = document.createElement('div');
+                    b.className = 'bucket';
+                    b.innerHTML = `<h4>${bName}</h4>`;
+                    
+                    b.ondragover = (e) => { e.preventDefault(); b.classList.add('dragover'); };
+                    b.ondragleave = () => b.classList.remove('dragover');
+                    b.ondrop = (e) => {
+                        e.preventDefault();
+                        b.classList.remove('dragover');
+                        const itemData = JSON.parse(e.dataTransfer.getData("text"));
+                        
+                        if(itemData.bucket === bName) {
+                            // Visual Correct Logic (Simplified)
+                            const note = document.createElement('div');
+                            note.className = 'draggable-item';
+                            note.style.borderColor = 'var(--success)';
+                            note.innerText = itemData.text;
+                            b.appendChild(note);
+                            score += 10;
+                            itemsLeft--;
+                            if(itemsLeft === 0) app.submitScore(score);
+                            // Remove from pool (requires simpler DOM ID logic in real app)
+                             // In production, hide the original element via ID
+                        } else {
+                            alert("Wrong bucket!");
+                            score -= 5;
+                        }
+                    };
+                    bucketsContainer.appendChild(b);
+                });
+
+                container.appendChild(pool);
+                container.appendChild(bucketsContainer);
+            },
+
+            // 2. TERMINAL (Input)
+            terminal: (container, data) => {
+                let currentIdx = 0;
+                
+                container.innerHTML = `
+                    <div class="terminal" id="term-display">
+                        <div class="term-line">Welcome to JS_Shell v1.0</div>
+                        <div class="term-line">Type commands exactly as requested.</div>
+                        <br>
+                        <div class="term-line" id="q-text">${data.challenges[0].prompt}</div>
+                        <div class="term-input-line">
+                            <span class="prompt">></span>
+                            <input type="text" class="term-input" id="term-in" autofocus>
+                        </div>
+                    </div>
+                `;
+
+                const input = document.getElementById('term-in');
+                input.focus();
+                input.onkeydown = (e) => {
+                    if(e.key === 'Enter') {
+                        const val = input.value;
+                        const correct = data.challenges[currentIdx].answer;
+                        
+                        // Simple String Match (In production, use eval or cleaner validation)
+                        // Removing spaces for lenient matching
+                        if(val.replace(/\s/g,'') === correct.replace(/\s/g,'') || val === correct) {
+                            const disp = document.getElementById('term-display');
+                            disp.innerHTML += `<div class="term-line" style="color:var(--success)">Success. Output generated.</div><br>`;
+                            
+                            currentIdx++;
+                            if(currentIdx < data.challenges.length) {
+                                disp.innerHTML += `<div class="term-line">${data.challenges[currentIdx].prompt}</div>`;
+                                // Re-append input at bottom
+                                input.value = "";
+                                disp.appendChild(document.querySelector('.term-input-line'));
+                                input.focus();
+                            } else {
+                                app.submitScore(100);
+                            }
+                        } else {
+                            alert("Syntax Error. Try again.");
+                        }
+                    }
+                }
+            },
+
+            // 3. PARSONS (Code Ordering)
+            parsons: (container, data) => {
+                container.innerHTML = `<p>Drag lines to order correctly</p><div class="code-lines" id="sort-area"></div><button onclick="checkParsons()" style="margin-top:20px; width:auto;">Run Code</button>`;
+                const area = document.getElementById('sort-area');
+                
+                // Shuffle logic
+                const shuffled = [...data.lines].sort(() => Math.random() - 0.5);
+
+                shuffled.forEach(line => {
+                    const el = document.createElement('div');
+                    el.className = 'parsons-line';
+                    el.innerText = line.text;
+                    el.dataset.id = line.id;
+                    el.draggable = true;
+                    
+                    // Simple Drag Sort Logic
+                    el.ondragstart = () => el.classList.add('dragging');
+                    el.ondragend = () => el.classList.remove('dragging');
+                    area.appendChild(el);
+                });
+
+                area.ondragover = e => {
+                    e.preventDefault();
+                    const afterElement = getDragAfterElement(area, e.clientY);
+                    const draggable = document.querySelector('.dragging');
+                    if (afterElement == null) {
+                        area.appendChild(draggable);
+                    } else {
+                        area.insertBefore(draggable, afterElement);
+                    }
+                };
+
+                window.checkParsons = () => {
+                    const currentOrder = [...area.children].map(c => parseInt(c.dataset.id));
+                    if(JSON.stringify(currentOrder) === JSON.stringify(data.correctOrder)) {
+                        app.submitScore(100);
+                    } else {
+                        alert("Logic Error: Code sequence is incorrect.");
+                    }
+                };
+            },
+
+            // 4. MATCHER
+            matcher: (container, data) => {
+                container.innerHTML = `<div class="match-grid" id="m-grid"></div>`;
+                const grid = document.getElementById('m-grid');
+                
+                let selected = null;
+                let matches = 0;
+
+                // Create array of all items (terms and definitions)
+                let items = [];
+                data.pairs.forEach((p, i) => {
+                    items.push({ text: p.term, type: 'term', pairId: i });
+                    items.push({ text: p.def, type: 'def', pairId: i });
+                });
+                items.sort(() => Math.random() - 0.5);
+
+                items.forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = 'match-card';
+                    el.innerText = item.text;
+                    el.onclick = () => {
+                        if(el.classList.contains('matched')) return;
+                        
+                        if(!selected) {
+                            selected = { el, item };
+                            el.classList.add('selected');
+                        } else {
+                            if(selected.el === el) return; // Clicked same one
+
+                            if(selected.item.pairId === item.pairId) {
+                                // Match!
+                                el.classList.add('matched');
+                                selected.el.classList.add('matched');
+                                selected = null;
+                                matches++;
+                                if(matches === data.pairs.length) app.submitScore(100);
+                            } else {
+                                // Fail
+                                el.classList.add('error');
+                                setTimeout(() => {
+                                    el.classList.remove('error');
+                                    selected.el.classList.remove('selected');
+                                    selected = null;
+                                }, 500);
+                            }
+                        }
+                    };
+                    grid.appendChild(el);
+                });
+            },
+
+            // 5. FLASHCARDS
+            flashcards: (container, data) => {
+                let idx = 0;
+                container.innerHTML = `
+                    <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+                        <div class="flashcard">
+                            <div class="front" id="fc-front"></div>
+                            <div class="back" id="fc-back"></div>
+                        </div>
+                    </div>
+                    <div class="fc-controls">
+                        <button class="btn-secondary" onclick="prevCard()">Prev</button>
+                        <button onclick="nextCard()">Next / Finish</button>
+                    </div>
+                `;
+
+                const loadCard = () => {
+                    document.getElementById('fc-front').innerText = data.cards[idx].front;
+                    document.getElementById('fc-back').innerText = data.cards[idx].back;
+                    document.querySelector('.flashcard').classList.remove('flipped');
+                };
+
+                window.nextCard = () => {
+                    if(idx < data.cards.length - 1) {
+                        idx++;
+                        loadCard();
+                    } else {
+                        app.submitScore(100); // Completion based
+                    }
+                };
+                window.prevCard = () => {
+                    if(idx > 0) { idx--; loadCard(); }
+                };
+                
+                loadCard();
+            }
+        };
+
+        // Helper for drag sort
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.parsons-line:not(.dragging)')];
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+    </script>
+</body>
+</html>
